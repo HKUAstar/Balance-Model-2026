@@ -100,11 +100,11 @@ fprintf('========================================\n');
 fprintf('Part 3: 轮角加速度代换\n');
 fprintf('========================================\n\n');
 
-leg_term = (l_r*cos(theta_r)*ddtheta_r + l_l*cos(theta_l)*ddtheta_l)/2 ...
-         - (l_r*sin(theta_r)*dtheta_r^2 + l_l*sin(theta_l)*dtheta_l^2)/2;
+leg_term_r = l_r*cos(theta_r)*ddtheta_r - l_r*sin(theta_r)*dtheta_r^2;
+leg_term_l = l_l*cos(theta_l)*ddtheta_l - l_l*sin(theta_l)*dtheta_l^2;
 
-ddtheta_wr_sub = (ddX_b_h + R_w*ddphi)/R - leg_term/R;
-ddtheta_wl_sub = (ddX_b_h - R_w*ddphi)/R - leg_term/R;
+ddtheta_wr_sub = (ddX_b_h + R_w*ddphi)/R - leg_term_r/R;
+ddtheta_wl_sub = (ddX_b_h - R_w*ddphi)/R - leg_term_l/R;
 
 wheel_subs = {ddtheta_wr, ddtheta_wr_sub; ddtheta_wl, ddtheta_wl_sub};
 

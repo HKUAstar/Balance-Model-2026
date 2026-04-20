@@ -96,11 +96,11 @@ fprintf('  a_b^v = (a_r^v + a_l^v) / 2\n\n');
 a_b_h_expr = (a_r_h_expr + a_l_h_expr) / 2;
 a_b_v_expr = (a_r_v_expr + a_l_v_expr) / 2;
 
-% ----- Yaw角加速度 -----
-fprintf('【Yaw角加速度】\n');
-fprintf('  ddphi = (a_wr^h - a_wl^h) / (2*R_w) = R*(ddtheta_wr - ddtheta_wl) / (2*R_w)\n\n');
+% ----- Yaw角加速度 (基于腿转轴位置差) -----
+fprintf('【Yaw角加速度】(基于腿转轴/髋关节位置差)\n');
+fprintf('  ddphi = (a_r^h - a_l^h) / (2*R_w)\n\n');
 
-ddphi_expr = (a_wr_h_expr - a_wl_h_expr) / (2*R_w);
+ddphi_expr = (a_r_h_expr - a_l_h_expr) / (2*R_w);
 
 %% ========================================
 %  §4.2 代入运动学约束后的加速度表达式
@@ -129,32 +129,35 @@ fprintf('========================================\n\n');
 % 从 a_b_h = ddX_b_h 和 ddphi 的关系反解 ddtheta_wr, ddtheta_wl
 %
 % 由 §4.2:
-%   ddX_b_h = R*(ddtheta_wr + ddtheta_wl)/2 + (腿角加速度项) - (腿角速度平方项)
-%   ddphi = R*(ddtheta_wr - ddtheta_wl)/(2*R_w)
+%   a_r^h = R*ddtheta_wr + l_r*cos(theta_r)*ddtheta_r - l_r*sin(theta_r)*dtheta_r^2
+%   a_l^h = R*ddtheta_wl + l_l*cos(theta_l)*ddtheta_l - l_l*sin(theta_l)*dtheta_l^2
 %
-% 令:
-%   leg_term = (l_r*cos(theta_r)*ddtheta_r + l_l*cos(theta_l)*ddtheta_l)/2
-%            - (l_r*sin(theta_r)*dtheta_r^2 + l_l*sin(theta_l)*dtheta_l^2)/2
+% 由新的 yaw 定义 (基于腿转轴位置差):
+%   ddX_b_h = (a_r^h + a_l^h) / 2
+%   ddphi   = (a_r^h - a_l^h) / (2*R_w)
 %
-% 则:
-%   ddX_b_h = R*(ddtheta_wr + ddtheta_wl)/2 + leg_term
-%   ddphi = R*(ddtheta_wr - ddtheta_wl)/(2*R_w)
+% 反解得:
+%   a_r^h = ddX_b_h + R_w*ddphi
+%   a_l^h = ddX_b_h - R_w*ddphi
 %
-% 解得:
-%   ddtheta_wr = (ddX_b_h + R_w*ddphi)/R - leg_term/R
-%   ddtheta_wl = (ddX_b_h - R_w*ddphi)/R - leg_term/R
+% 代入 a_r^h, a_l^h 的表达式:
+%   ddtheta_wr = (ddX_b_h + R_w*ddphi)/R - leg_term_r/R
+%   ddtheta_wl = (ddX_b_h - R_w*ddphi)/R - leg_term_l/R
+%
+% 其中:
+%   leg_term_r = l_r*cos(theta_r)*ddtheta_r - l_r*sin(theta_r)*dtheta_r^2
+%   leg_term_l = l_l*cos(theta_l)*ddtheta_l - l_l*sin(theta_l)*dtheta_l^2
 
-leg_accel_term = (l_r*cos(theta_r)*ddtheta_r + l_l*cos(theta_l)*ddtheta_l)/2;
-leg_vel_sq_term = (l_r*sin(theta_r)*dtheta_r^2 + l_l*sin(theta_l)*dtheta_l^2)/2;
-leg_term = leg_accel_term - leg_vel_sq_term;
+leg_term_r = l_r*cos(theta_r)*ddtheta_r - l_r*sin(theta_r)*dtheta_r^2;
+leg_term_l = l_l*cos(theta_l)*ddtheta_l - l_l*sin(theta_l)*dtheta_l^2;
 
-ddtheta_wr_expr = (ddX_b_h + R_w*ddphi)/R - leg_term/R;
-ddtheta_wl_expr = (ddX_b_h - R_w*ddphi)/R - leg_term/R;
+ddtheta_wr_expr = (ddX_b_h + R_w*ddphi)/R - leg_term_r/R;
+ddtheta_wl_expr = (ddX_b_h - R_w*ddphi)/R - leg_term_l/R;
 
-fprintf('ddtheta_wr = (ddX_b_h + R_w*ddphi)/R - leg_term/R\n');
-fprintf('ddtheta_wl = (ddX_b_h - R_w*ddphi)/R - leg_term/R\n');
-fprintf('其中 leg_term = (l_r*cos(theta_r)*ddtheta_r + l_l*cos(theta_l)*ddtheta_l)/2\n');
-fprintf('             - (l_r*sin(theta_r)*dtheta_r^2 + l_l*sin(theta_l)*dtheta_l^2)/2\n\n');
+fprintf('ddtheta_wr = (ddX_b_h + R_w*ddphi)/R - leg_term_r/R\n');
+fprintf('ddtheta_wl = (ddX_b_h - R_w*ddphi)/R - leg_term_l/R\n');
+fprintf('其中 leg_term_r = l_r*cos(theta_r)*ddtheta_r - l_r*sin(theta_r)*dtheta_r^2\n');
+fprintf('     leg_term_l = l_l*cos(theta_l)*ddtheta_l - l_l*sin(theta_l)*dtheta_l^2\n\n');
 
 %% ========================================
 %  Step 3: 构建代换规则
@@ -270,11 +273,11 @@ else
     fprintf('✗ a_b^v 差异: '); disp(diff_v);
 end
 
-% 验证 ddphi 表达式
-ddphi_ref = R*(ddtheta_wr - ddtheta_wl)/(2*R_w);
+% 验证 ddphi 表达式 (基于腿转轴位置差)
+ddphi_ref = (a_r_h_expr - a_l_h_expr) / (2*R_w);
 diff_phi = simplify(ddphi_expr - ddphi_ref);
 if isequal(diff_phi, sym(0))
-    fprintf('✓ ddphi 表达式与 §4.1 一致\n');
+    fprintf('✓ ddphi 表达式与 §4.1 一致 (基于腿转轴位置差)\n');
 else
     fprintf('✗ ddphi 差异: '); disp(diff_phi);
 end
@@ -308,7 +311,7 @@ save('dynamics_new_coords.mat', ...
      'eq1_new', 'eq2_new', 'eq3_new', 'eq4_new', 'eq5_new', ...
      'kinematics_subs', ...
      'ddtheta_wr_expr', 'ddtheta_wl_expr', ...
-     'leg_term');
+     'leg_term_r', 'leg_term_l');
 
 fprintf('  结果已保存到 dynamics_new_coords.mat\n');
 fprintf('\n========================================\n');
